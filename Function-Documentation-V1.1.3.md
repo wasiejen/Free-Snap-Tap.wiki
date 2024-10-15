@@ -1,0 +1,264 @@
+
+
+
+# Function documentation (Version 1.1.3):
+
+## General overview
+
+This program offers ways to interacts with real input in the form of key_events (a button press or release).
+It interpretes the real input (of keyboard and mouse) and according to defined rules sends out simulated key_events or/and supresses real key_events. It offers Tap_Groups as a Snap Tap alternative for every keyboard and key combination, Rebinds to adjust keyboard keys free from game or keybind support, macros to play more complex key inputs with a single key press and/or release, timed repeated keys to automate recurring refreshes of buffs in games and resetable macro sequences with changing key outputs on the same trigger key.
+
+## Often used terms:
+
+- **key_event** or short **ke**: `-a`: a key_event is a press `-a` or release `+a`/`!a` of the a Key. 
+- **Key** `a`: a Key (without prefix +, - or !) is a short form for a **key_tap**: 2 key_events consisting of a press and a release. 
+    - This destinction is important for the following definition of rules to interpret the input and how output is send. 
+- **key_group** `a, b, c, ...`: a key_group is a collection of key_events and Keys that serves as a **trigger_group** to determine when a rebind or macro will be activated and as **macro key_groups** that includes every key_event that will be played when a trigger_group is activated.
+  - Keys will be always interpreted as 2 key_events of press and release `a` = `-a, +a`
+- **trigger_group**: `trigger, constraint1, constraint2, ...` consists of the trigger key_event and constraint key_events. Only the trigger key_event can trigger rebinds or macros.
+  - **trigger_group/trigger**: is the real ke/Key that can activate a rebind or macro
+  - **trigger_group/constraint**: is a ke that determines if a trigger can be activated. e.g. `-shift` = shift must be pressed
+- **replacement** key_event/Key: output/result of a rebind
+- **suppression** of a key - key will be intercepted and behave as if it was not pressed
+- **key_strings** is the alphabetical representation of the keys we use and will be translated into vk_codes via the dictionary in vk_code_dict.py. Key_strings can be edited to fit preferences or actual keyboard layout by simply editing the file and adding or changing the key-strings that you want to use.
+- **vk_code** is the number presentation that a key has internally and is used to identify the right key to be send
+- **prefix/modifier** `-key_event`, `+key_event`, `!key_event`, `^Key`: the prefix is the sign before a key_event or Key. If `-`, `-`, `!` are present it will define a key_event of press or release. `^` defines a toggled Key and is the only prefix for a Key. If there is no prefix, it will be handled as a Key (press + release).
+- **suffix** `key_event|suffix|suffix|...` are written behind key_events or Keys and are interpreted as:
+  - **suffix/delays** `ke|*time in ms*` time after a key_event that will be waited before next will be played. Delay is defined by if the suffix is a number (time in ms for delay) or can be evaluated to a number.
+  - **suffix/constraints** `ke|-ke|+ke`defines when to trigger or send a key_event based on True or False statements
+  - **suffix/evaluations** `ke|(evaluation)` can result in a constraint if evaluated to True/False or as delay when evaluated to a number
+  - **suffix/function invocation** `ke1 :: ke2|(repeat_toggle(10000))` a function that will always evaluate to False and so supresses the actual ke, but will start the function defined in it
+    - in this example: trigger `ke1` will start a repeated sending of the `ke2` every 10 seconds until ```ke1` is pressed again and stop it
+- **focus app name** is a part or the full name of the active window the program will be looking for to activate or change tap groups, rebinds and macros
+  - **focus group** are all the start arguments, tap groups, rebinds, macros that are applied when a focus app is recognised
+
+
+## Controls
+
+- **Toggle Pause:** Press the `ALT + DELETE` key to pause or resume the program.
+  - resuming will reload key and tap groups from files
+- **Stop Execution:** Press the `ALT + END` key to stop the program.
+- **Return to Menu:** Press the `ALT + PAGE_DOWN` key to return to the menu.
+You can change the control key combinations in the py file under # Control key combination.
+
+### [Status Indicator - simple overlay for in game control]
+
+- `<arg>-status_indicator=*size in pixel*`
+- can only be used as default argument, not in a focus group
+  - see picture above - just a small dot that changes based on being active to green and on incative to red
+  - right mouse click opens the menu
+  - double left mouse click or middle mouse click will open the config file
+
+#### [Crosshair] as function of Status Indicator
+- `<arg>-crosshair` or `<arg>-crosshair=*pixel delta x*,*pixel delta y*`
+  - displays a simple crosshair as overlay and can be controlled on a per game basis
+- only works if Status Indicator is used - without it the GUI loop it needs is not started
+
+
+## More in depth functionality
+
+- Each function has to be added to the FSTconfig.txt as a single line. 
+- Comments usable with `#` for line comments, commenting out single keys and comments after a definition.
+- All usable key strings are included in the vk_code_dict.py file. Key strings can be edited or added freely so simplify to ease usage.
+
+### [Aliases]
+- Notation `<*name of the alias> key_group`
+- can be used in trigger_group of Rebinds and Macros and in key_groups of Macros and Macro Sequences
+```bash
+<world> -shift, w, o, r, l, d, + shift
+(write helloWORLD) -h :: h, e, l, l, o, <world>
+```
+- aliases can be used in following aliases also
+```bash
+<run_if_not> -shift|(ar('shift'))
+<alias_in_alias> <run_if_not>,   +ctrl|75|(ap('-ctrl')),  -ctrl|150,   +c|75|(ap('-c')),  +ctrl, -shift
+```
+- it will just insert the key_group at the position it is used
+
+### [Tap_Groups]
+- Notation: `a, d` simple listing of Keys seperated by commas 
+- 2 or more Keys usable
+- key_event notation `-a, -d` will be interpreted as Keys 'a,d' instead
+- delays are usable via the start argument `tap_delay=min_time,max_time`
+- simulated keys from Macros can not interfere with real key states (current pressed keys) that are defined in tap_groups
+- Rebinds that have as replacement a key in a Tap_Group will be treated as normal real key events and will not be ignored.
+- can be named by putting`(*name of the macro*)` in front of the tap group definition (no functionality to it yet)
+
+### [Rebinds]
+- Notation: `trigger_group : replacement key_event or Key` 
+- internally it only works with key_events. Usage of Keys is offered to simplify press and release rebinds.
+- replacements of rebinds can trigger macros and be used in Tap_Groups
+- replacements will be played immediately - there is no delay and given delays will be ignored
+- support notation with key_events and Keys
+  - `key_event : key_event`
+    - will be used as is
+  - `Key : Key`
+    - will be interpreted as 2 key_event : key_event rebinds
+    - e.g. `a : b` -> `-a : -b` and `+a, +b`
+  - !Attention: if only one Key is present in the notation as trigger or replacement, both will be interpreted as Keys
+    - `-caps_lock, shift` -> `caps_lock, shift`
+- supports suppression of key_events and Keys
+  - `windows_left : suppress` will suppress the left windows key
+  - `+shift : +suppress` will only suppress the release of shift
+- can be named by putting`(*name of the macro*)` in front of the rebind definition (no functionality to it yet)
+
+For further functionality of how it will be triggered, usage of constraints, evaluation and function invocation see [Rebinds + Macros + Macro_Sequences]
+
+### [Macros]
+- Notation: `trigger_group :: key_group`
+- support of custom delays per key_event/Key (for usage of custom delay see [Suffix/Delays] and for general delay see #### Delays in general)
+  - Notation: 
+    - `key_event/Key|*time*` -> will result in a static delay of length *time* in ms
+    - `key_event/Key|*time1*|*time2*` -> will result in a random delay of length between *time1* and *time2* in ms
+- support of key_groups (multiple Keys and/or key_events) to be played
+- will be played in its own thread to not interfere with real input while waiting for the delays
+  - macro playback WILL BE INTERRUPTED by retriggering of the macro if it is still in playback and waiting for a delay, the old playback will be stopped and replaced by the new retriggered macro playback
+- Only supports notation for the trigger of the trigger_group as key_event, to prevent double triggering with one key_tap
+  - if a `Key` is given it will be interpreted as a pressed key_event `-key_event` 
+- can be named by putting`(*name of the macro*)` in front of the macro definition
+  - on usage of `|(*name of the macro)` the playback of the macro can be interrupted from anywhere
+
+For further functionality of how it will be triggered, usage of constraints, evaluation and function invocation see [Rebinds + Macros + Macro_Sequences]
+
+### [Macros/Macro_Sequences] ###XXX
+- Notation: `trigger_group :: key_group1 : key_group2 : key_group3 : ...`
+- can have 2 or more key_groups
+- each key_group will be played in sequence with each retrigger of the trigger key if the constraints of the trigger group are still valid
+- macro sequence will reset itself automatically if every key_group was played and thus will start anew
+- can be resetted by the use of the invocation `|(*name of the macro*)`  or `|reset('(*name of the macro*)')` 
+- can be named by putting`(*name of the macro*)` in front of the macro sequence definition
+  - on usage of `|(*name of the macro)` the currently played key sequence will be interrupted and the sequence counter will be resetted - on next start of the sequence the first key group will be played
+
+For further functionality of how it will be triggered, usage of constraints, evaluation and function invocation see [Rebinds + Macros + Macro_Sequences]
+
+### [Rebinds + Macros + Macro_Sequences]
+
+- the trigger supports constraints in a trigger_group `trigger, constraint1, constraint2, ...` 
+  - the trigger (first element in trigger group) is the only part of the trigger_group that can activate the rebind/macro/macro_sequence
+  - constraints are key_events with prefix/modifier and can also as suffixes further constraints, evaluation or function invocation
+  - trigger and constraints also supports constraints a suffixes: `trigger|constraint_of_trigger|..., constraint_of_trigger|constrain_of_constraint_of_trigger|..., ...`
+  - suffixes of trigger and constraints will only be checked/activated if trigger and constraint (without suffix) will in itself check for True, then the suffixes will be checked in order of placement in trigger_group
+
+## Delays in general
+  - default delay for Tap_Groups and Macros is set to a random time between 2 and 10 ms
+  - in Tap_Groups: 
+    - used for simulated keys that would idealized be executed together - to get a more natural input behavior
+    - default delays for Tap_Groups are changeable via the start argument `-tap_delay=*min_delay*,*max_delay*`
+  - in Macros/Macro_Sequences: 
+    - custom delay usable for each key of a key_group that will be executed AFTER the key_event
+      - for Keys with delays, the delay will be executed after the press AND the release
+    - default delays for Macros are changeable via the start argument `-macro_delay=*min_delay*,*max_delay*`
+  - delay can be suppressed entirely with the start argument `-no_delay`
+For further functionality of how it will be triggered, usage of constraints, evaluation and function invocation see [Rebinds + Macros + Macro_Sequences]
+
+## On Prefixes and Suffixes
+
+## [Prefixes]
+Every key event supports prefixes **prefix/modifier**
+  - `-key_event`: defines the pressed (down) state of a key
+  - `+key_event` and `!key_event` - defines the released (up) state of a key
+  - `^Key`: toggle a key - on key press key will be toggled between press and release; key release will be suppressed
+    - key after prefix `^` will always be interpreted as a Key instead of a key_event
+
+## [Suffixes]
+
+- every key_event supports **suffixes** (constraints, evaluation, function invocation)
+  - as constraints: `-ke`, `+ke`/`!ke`: e.g. `ke1|-ke2|-ke3 : ...` is functionally the same as trigger group: `ke1, -ke2, -ke3 : ...`
+- suffixes in trigger_group will only be checked/activated when trigger and constraints all check for True
+
+### [Suffix/Delays]
+
+  - Notation: 
+    - `key_event/Key|*time*` -> will result in a static delay of length *time* in ms
+    - `key_event/Key|*time1*|*time2*` -> will result in a random delay of length between *time1* and *time2* ms
+
+### [Suffix/Evaluation] updated to V1.1.3
+
+- supports evaluation as suffix
+  - **evaluation to an integer** which will be used as a constant delay (all following function returns a length of time in ms)
+    - `|(tr("ke"))`: timing of length of time for presses and releases of **Real** key events
+        - for tr("-ke") get the length of time of a key press to release (read like: when I press ke (-ke) then give me the length of time since the last ke release)
+        - for tr("+ke") returns the length of time from last key press to actual key release
+    - `|(ts("ke"))`: timing of length of time for presses and releases of **Simulated** key events (also includes Tap Groups due to handling of them internally)
+    - `|(ta("ke"))`: timing of length of time for presses and releases of **All** key events
+    - `ke1|(last("ke2"))`: timing of length since last `-ke` press or `+ke` release (especially useful to check on other keys than the suffixed key)
+    - `|(dc("ke"))`: dc short for double click: return time on press since the last press, or time of release since the last release
+    - `|(cs("key"))`: counterstrafing especially for CounterStrike: returns a time of length a key must pressed based on the pressed key to return the optimal time of length for a counterstrafe to come to a stop. Uses an internal function to approximate the acceleration time of the counter movement key.
+    - `|(csl("ke"))`: some as above only uses a linear function to estimate the counter strafing time
+
+  - **evaluation to bool (True/False)**
+    - supports standard python notation and inbuilt functions
+      - use of `,` commas in multi parameter functions is supported since V1.1.2 (e.g. pow(20,3) does now work)
+    - **every above time function can be used as a comparison evaluate it to bool**
+      - e.g. (dc("-ke") < 500) -> results to True if a double click (as time of the press) was made in less than 500 ms, else it will evaluate to False
+    - `p('key_string')`: (real key press) returns True if the real key defined by key_string is pressed
+    - `r('key_string')`: (real keys release)
+    - `ap('key_string')`: (all keys press) returns True if the real key or a simulated key defined by key_string is pressed
+    - `ar('key_string')`: (all keys release)
+
+  - **evaluation to False**
+    - `|(False)` = `|(!)` = `|()` are equivalent and will always return False
+
+  - **evaluation to True**
+    - all following invocations will always result in True
+
+
+### [Suffix/Function_Invocation] updated to V1.1.3
+
+- supports function invocation as suffix in replacement key of rebinds or played key groups of macros
+- !ATTENTION: when function invocation is used on trigger and/or constraints of a trigger_group
+  - the trigger and all constraints must check for True BEFORE their evaluations/trigger invocations will be checked
+- ALL INVOCATIONS will always result in True
+
+#### [Repetiton of Aliases]
+
+- previously defined Aliases groups <*name*> can be repetited with the following invocations:
+- repetition will interrupt inself on reset_repeat or when stopped - so not played parts of the alias group will not be played
+- on start will be played immediately
+- repeat time is the interval of starts between each playback and independent of delays in the alias group
+- do not forget the '' or "" around the \<name> :-)
+
+  - `(toggle_repeat('<*name of alias>', *repeat time in ms*))`   
+    - one press+release will start a repeat of ke/Key it is suffixed to and the second will stop the repeat
+    - delays between the played keys are defined 
+  - `(start_repeat('<*name of alias>', *repeat time in ms*))`
+  - `(stop_repeat('<*name of alias>'))`   
+  - `(reset_repeat('<*name of alias>'))`  resets the interval of the ke/Key and starts the interval anew
+
+##### Example:
+```bash
+# define alias to be played
+<scan> v
+
+# repetiton of scanning on v every 6.5 s
+# eval/invocation in sequence: if previous True evaluate the next
+# |(!) is sme aas |(False) and will result in that the rebind will never be played but the invocations were already executed
+# so no replacement of the key and the original key input will not be supressed
+(repeat_scan) -t|(toggle_repeat('<scan>', 6500))|(!) : -t
+(repeat_scan) -v|(reset_repeat('<scan>'))|(!) : -v
+
+# stop repeat only if v was pressed for at least 500 ms (so a long press of v)
+(repeat_scan) +v|(tr("+v")>500)|(stop_repeat('<scan>'))|(!) : +v 
+```
+
+#### [Reset of Sequences and Interrupt of Macro]
+
+- to reset a sequence or interrupt a playing macro the invocation `|(*name of the macro*)`  or `|reset('(*name of the macro*)')`can be used
+  - resetting of a sequence will let the next placback of the sequence start again on the first key group
+  - interrupt of a macro will stop the playback as soon as possible (normally in < 10 ms)
+
+#### [General key control]
+
+- `|stop_all_repeat()` - will stop all active repeats
+- `|release_all_keys()` - will release all currently simulated keys that are pressed
+
+#### [None / empty '' key event for invocations]
+
+with V1.1.2 a new key_event the `None` or just empty key event can be used in conjunction with evalations and invocations.
+- `None|(stop_all_repeat())` or just `|(stop_all_repeat())`
+- it will have a default delay (###XXX still up for debate)
+
+```bash
+# on escape all repeated keys will be stopped, all currently pressed simulated keys will be released and the map seqence resetted
+(esc_repeat_stop) +esc|(stop_all_repeat())|(release_all_keys())|(map_open_close)|(!) : +esc
+```
