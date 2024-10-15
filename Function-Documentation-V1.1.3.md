@@ -120,7 +120,7 @@ For further functionality of how it will be triggered, usage of constraints, eva
 
 For further functionality of how it will be triggered, usage of constraints, evaluation and function invocation see [Rebinds + Macros + Macro_Sequences]
 
-### [Macros/Macro_Sequences] ###XXX
+### [Macros/Macro_Sequences]
 - Notation: `trigger_group :: key_group1 : key_group2 : key_group3 : ...`
 - can have 2 or more key_groups
 - each key_group will be played in sequence with each retrigger of the trigger key if the constraints of the trigger group are still valid
