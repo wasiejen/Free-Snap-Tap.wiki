@@ -262,3 +262,61 @@ with V1.1.2 a new key_event the `None` or just empty key event can be used in co
 # on escape all repeated keys will be stopped, all currently pressed simulated keys will be released and the map seqence resetted
 (esc_repeat_stop) +esc|(stop_all_repeat())|(release_all_keys())|(map_open_close)|(!) : +esc
 ```
+
+
+## [Configuration]
+
+- text file can be changed from default "FSTconfig.txt" to any file you want to, with the help of the startargument `-file=*file_name*`
+- all startarguments can be used either with a .bat file, by adding them to the link to the .exe or .py file, or by including them in the config file with `<arg>*start_argument*`, e.g. `<arg>-nomenu`
+- focus app names can be defined in the config file via `<focus>*name of the app*`
+  - everything BEFORE the first \<focus> will be seen as default start arguments and groupings and applied in general (evene outsite of focus apps) and to all following focus app groupings
+  - everything following this \<focus> definition up until the next \<focus> will be applied when the focus app name given is found in the current active window
+
+```bash
+<arg>-status_indicator=15
+#----------------------------------------
+### Counter Strike focus group
+<focus>Counter
+
+#<arg>-debug
+#<arg>-crossover=40
+<arg>-tapdelay=6,4
+<arg>-aliasdelay=6,4
+#<arg>-nomenu
+#<arg>-nocontrols
+#<arg>-nodelay
+<arg>-crosshair
+# <arg>-crosshair=10,10
+
+# Tap Groups
+a,d
+w,s
+
+# Rebinds
+...
+```
+
+## [Start Arguments]
+
+Only the startargument `-file="filename" should now be used as start argument in the batch or in link. 
+Everything else should be put in the config file and then can be applied on a per Game based as needed.
+- use the same arguments in the config just instead with \<arg> in front. See above example.
+
+-  `<arg>-nomenu` skips the menu and will be directly active
+-  `<arg>-file="filename"`: (with or without "): custom save file
+-  `<arg>-debug`: print out some debug info
+-  `<arg>-nocontrols`: to start it without the controls on `DEL`, `END` and `PAGE_DOWN`keys enabled- start -  
+-  `<arg>-tapdelay="number, number"`: sets the default min and max delay of "number,number" ms for Tap_Groups
+-  `<arg>-aliasdelay="number, number"`: sets the default min and max delay of "number,number" ms for Macros/Aliases
+-  `<arg>-crossover="number"`: sets the probability of "number" percent for a crossover (can be set in a range of 0-100)
+   - A crossover is key event reversal with delay - press and release are overlapping the time of delay
+-  `<arg>-nodelay`: deactivates delay and crossover
+
+- `<arg>-status_indicator=*size in pixel*`: a dot overlay that changes based on being active to green and on incative to red
+- `<arg>-crosshair` displays a simple crosshair as overlay and can be controlled on a per game basis in the center of the screen
+- `<arg>-crosshair=*pixel delta x*,*pixel delta y*`: changes centerpoint according the delta x and y values in pixels
+
+**(deprecated)**
+Start Options: (add to the bat(ch) file or in a link after the *path*\free_snap_tap.exe)
+ - use the start Arguments without \<arg>
+ - everything still works as normal start arguments, but than could change in future
